@@ -58,8 +58,16 @@ form{display:flex;gap:8px;padding:10px;background:#f0f0f0;border-top:1px solid #
     burbuja(esc(t),true); txt.value=''; bloquear(true);
     var previo=hist.slice(-6); hist.push({yo:true,texto:t});
     var w=escribiendo();
-    llamar('chatMensaje',[SECTOR,t,previo],function(r){
-      w.remove(); bloquear(false);
+    // Si Gemini tarda más de 8 s, se pide la misma respuesta sin IA (frase fija) y se muestra esa
+    var hecho=false;
+    function listo(r){ if(hecho)return; hecho=true; clearTimeout(plan); w.remove(); bloquear(false); mostrar(r); }
+    function sinIA(){ if(hecho)return; clearTimeout(plan);
+      llamar('chatMensaje',[SECTOR,t,previo,true],listo,function(e){ if(hecho)return; hecho=true; w.remove();bloquear(false);
+        burbuja('Uy, se cortó la conexión. Prueben de nuevo.'+(e?'<br><small style="color:#888">('+esc(e)+')</small>':'')); }); }
+    var plan=setTimeout(sinIA,8000);
+    llamar('chatMensaje',[SECTOR,t,previo],listo,sinIA);
+  });
+  function mostrar(r){
       hist.push({yo:false,texto:texto(r.html)});
       var h=r.html;
       var d=burbuja(h);
@@ -79,8 +87,7 @@ form{display:flex;gap:8px;padding:10px;background:#f0f0f0;border-top:1px solid #
         d.appendChild(b);
       }
       if(r.esperaMuestra){pedido={color:r.color,codigo:r.codigo};}
-    },function(e){w.remove();bloquear(false);burbuja('Uy, se cortó la conexión. Prueben de nuevo.'+(e?'<br><small style="color:#888">('+esc(e)+')</small>':''));});
-  });
+  }
   function bajar(a,color,codigo,b){
     var orig=b.textContent; b.textContent='Descargando…';
     llamar('chatArchivo',[color,codigo,a.cual],function(x){
