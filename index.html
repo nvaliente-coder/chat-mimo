@@ -58,13 +58,13 @@ form{display:flex;gap:8px;padding:10px;background:#f0f0f0;border-top:1px solid #
     burbuja(esc(t),true); txt.value=''; bloquear(true);
     var previo=hist.slice(-6); hist.push({yo:true,texto:t});
     var w=escribiendo();
-    // Si Gemini tarda más de 8 s, se pide la misma respuesta sin IA (frase fija) y se muestra esa
+    // Si Gemini tarda más de 12 s, se pide la misma respuesta sin IA (frase fija) y se muestra esa
     var hecho=false;
     function listo(r){ if(hecho)return; hecho=true; clearTimeout(plan); w.remove(); bloquear(false); mostrar(r); }
     function sinIA(){ if(hecho)return; clearTimeout(plan);
       llamar('chatMensaje',[SECTOR,t,previo,true],listo,function(e){ if(hecho)return; hecho=true; w.remove();bloquear(false);
         burbuja('Uy, se cortó la conexión. Prueben de nuevo.'+(e?'<br><small style="color:#888">('+esc(e)+')</small>':'')); }); }
-    var plan=setTimeout(sinIA,8000);
+    var plan=setTimeout(sinIA,12000);
     llamar('chatMensaje',[SECTOR,t,previo],listo,sinIA);
   });
   function mostrar(r){
@@ -79,7 +79,7 @@ form{display:flex;gap:8px;padding:10px;background:#f0f0f0;border-top:1px solid #
       });
       if(r.prompt){
         var p=document.createElement('div');p.className='prompt';p.textContent=r.prompt;d.appendChild(p);
-        var b=document.createElement('button');b.className='copy';b.type='button';b.textContent='Copiar prompt';
+        var b=document.createElement('button');b.className='copy';b.type='button';b.textContent='Copiar palabritas';
         b.addEventListener('click',function(){
           try{navigator.clipboard.writeText(r.prompt).then(function(){b.textContent='¡Copiado!';},function(){b.textContent='Mantené apretado el texto para copiarlo';});}
           catch(e){b.textContent='Mantené apretado el texto para copiarlo';}
