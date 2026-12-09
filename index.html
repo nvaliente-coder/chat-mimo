@@ -30,12 +30,16 @@ form{display:flex;gap:8px;padding:10px;background:#f0f0f0;border-top:1px solid #
 (function(){
   var SECTOR='<?= sector ?>';
   var API="https://script.google.com/macros/s/AKfycby0kUIOc1ZEQYl2EOP9pRB1YdBUIsP4o7ynf3B5wlBlLPbF2i_aQCEgF9OHtZMuxdUi0Q/exec"; // en la página externa: URL /exec de la implementación de los chats
-  if(SECTOR.charAt(0)==='<'){SECTOR=/[?&]s=prod/.test(location.search)?'prod':'abas';}
+  if(SECTOR.charAt(0)==='<'){SECTOR=(/[?&][sv]=prod/.test(location.search)||/prod/.test(location.hash))?'prod':'abas';}
   // Llama al Apps Script: dentro de Google con google.script.run; desde la página externa con fetch (sin cuentas de Google de por medio)
   function llamar(fn,args,ok,mal){
     if(!API&&window.google&&google.script&&google.script.run){var r=google.script.run.withSuccessHandler(ok).withFailureHandler(mal);r[fn].apply(r,args);return;}
+    var listo=false, reloj=setTimeout(function(){if(!listo){listo=true;mal('sin respuesta en 60 segundos');}},60000);
     fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args})})
-      .then(function(x){return x.json();}).then(function(j){if(j&&j.ok)ok(j.r);else mal(j&&j.error);}).catch(mal);
+      .then(function(x){return x.text();})
+      .then(function(t){if(listo)return;listo=true;clearTimeout(reloj);var j;try{j=JSON.parse(t);}catch(e){mal('respuesta rara: '+t.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,120));return;}
+        if(j&&j.ok)ok(j.r);else mal(j&&j.error);})
+      .catch(function(e){if(listo)return;listo=true;clearTimeout(reloj);mal(String(e&&e.message||e));});
   }
   var pedido=null; // {color, codigo} cuando Producto ya dio el prompt
   var hist=[];     // últimos mensajes, para que la IA siga la conversación
@@ -75,7 +79,7 @@ form{display:flex;gap:8px;padding:10px;background:#f0f0f0;border-top:1px solid #
         d.appendChild(b);
       }
       if(r.esperaMuestra){pedido={color:r.color,codigo:r.codigo};}
-    },function(){w.remove();bloquear(false);burbuja('Uy, se cortó la conexión. Prueben de nuevo.');});
+    },function(e){w.remove();bloquear(false);burbuja('Uy, se cortó la conexión. Prueben de nuevo.'+(e?'<br><small style="color:#888">('+esc(e)+')</small>':''));});
   });
   function bajar(a,color,codigo,b){
     var orig=b.textContent; b.textContent='Descargando…';
