@@ -73,7 +73,7 @@ form{display:flex;gap:8px;padding:10px;background:#f0f0f0;border-top:1px solid #
       var d=burbuja(h);
       (r.archivos||[]).forEach(function(a){
         var b=document.createElement('a');b.className='file';b.href='#';
-        b.textContent=(/xls/.test(a.nombre)?'📊 ':'📄 ')+a.nombre+'  ⬇';
+        b.textContent=(/xls/.test(a.nombre)?'📊 ':/wav|mp3/.test(a.nombre)?'🎧 ':'📄 ')+a.nombre+'  ⬇';
         b.addEventListener('click',function(ev){ev.preventDefault();bajar(a,r.color,r.codigo,b);});
         d.appendChild(b);
       });
@@ -94,6 +94,7 @@ form{display:flex;gap:8px;padding:10px;background:#f0f0f0;border-top:1px solid #
       if(!x||!x.ok){b.textContent=orig;burbuja('No pude mandarte el archivo. Pedíselo a la organizadora.');return;}
       var bin=atob(x.b64),n=bin.length,u=new Uint8Array(n);for(var i=0;i<n;i++)u[i]=bin.charCodeAt(i);
       var url=URL.createObjectURL(new Blob([u],{type:x.tipo}));
+      if(/^audio/.test(x.tipo)){var au=document.createElement('audio');au.controls=true;au.src=url;au.style.cssText='display:block;width:100%;margin-top:6px';b.parentNode.insertBefore(au,b.nextSibling);}
       var l=document.createElement('a');l.href=url;l.download=x.nombre;document.body.appendChild(l);l.click();l.remove();
       b.textContent=orig+' ✔';
     },function(){b.textContent=orig;burbuja('Uy, se cortó la conexión. Toquen el archivo de nuevo.');});
